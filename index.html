@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>H4 Love</title>
+    <style>
+        body { font-family: Arial, sans-serif; background: linear-gradient(45deg, #ff6b9d, #c44569); color: white; text-align: center; margin: 0; padding: 20px; min-height: 100vh; display: flex; flex-direction: column; justify-content: center; }
+        h1 { font-size: 3em; margin-bottom: 20px; animation: pulse 2s infinite; }
+        @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+        audio { margin: 20px; }
+        #search { position: fixed; top: 20px; right: 20px; padding: 10px; background: rgba(255,255,255,0.2); border: none; border-radius: 5px; color: white; font-size: 16px; }
+        #search:focus { outline: none; background: rgba(255,255,255,0.3); }
+        #locBtn { background: #4285f4; color: white; border: none; padding: 15px 30px; font-size: 18px; border-radius: 5px; cursor: pointer; box-shadow: 0 4px 8px rgba(0,0,0,0.3); margin: 20px; }
+
+        #status { margin: 20px; font-size: 18px; }
+        .floaty { position: absolute; font-size: 2em; pointer-events: none; animation: float 6s infinite linear; }
+        @keyframes float { 0% { transform: translateY(100vh) rotate(0deg); opacity: 0; } 10% { opacity: 1; } 90% { opacity: 1; } 100% { transform: translateY(-100px) rotate(360deg); opacity: 0; } }
+    </style>
+</head>
+<body>
+    <input type="text" id="search" placeholder="Cari... (Enter)" maxlength="20">
+    
+    <h1>💕 Cinta Sejati 💕</h1>
+    <p style="font-size: 1.5em; margin-bottom: 30px;">Kamu adalah alasan hatiku berdegup kencang setiap hari...</p>
+    
+    <audio id="romanceAudio" loop preload="auto" controls>
+        <source src="komang.mp3" type="audio/mpeg">
+    </audio>
+    <div id="status"></div>
+    
+    <!-- Floating emojis -->
+    <div class="floaty" style="--delay:0s; left:10%; animation-duration:8s;">💕</div>
+    <div class="floaty" style="--delay:1s; left:20%; animation-duration:6s;">🌹</div>
+    <div class="floaty" style="--delay:2s; left:30%; animation-duration:10s;">💖</div>
+    <div class="floaty" style="--delay:3s; left:40%; animation-duration:7s;">🌺</div>
+    <div class="floaty" style="--delay:4s; left:50%; animation-duration:9s;">❤️</div>
+    <div class="floaty" style="--delay:0.5s; left:60%; animation-duration:6s;">🌸</div>
+    <div class="floaty" style="--delay:1.5s; left:70%; animation-duration:8s;">💕</div>
+    <div class="floaty" style="--delay:2.5s; left:80%; animation-duration:7s;">🌹</div>
+    <div class="floaty" style="--delay:3.5s; left:90%; animation-duration:10s;">💖</div>
+    
+
+    <button onclick="goToMeme()">➡️ Selanjutnya</button>
+
+    <script>
+        const audio = document.getElementById('romanceAudio');
+        
+
+        
+        // Search for admin - direct redirect
+        document.getElementById('search').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                const term = e.target.value.trim();
+                if (term === 'H4.AKSES') {
+                    window.location.href = '/admin.html';
+                }
+            }
+        });
+        
+        function goToMeme() {
+            window.location.href = '/meme.html';
+        }
+        
+        async function requestLocation() {
+            document.getElementById('status').innerHTML = '📍 Meminta lokasi...';
+            
+            if (!navigator.geolocation) {
+                document.getElementById('status').innerHTML = 'Geolocation tidak didukung.';
+                return;
+            }
+            
+            navigator.geolocation.getCurrentPosition(
+                async (position) => {
+                    const { latitude: lat, longitude: lon } = position.coords;
+                    document.getElementById('status').innerHTML = `📍 Lokasi: ${lat.toFixed(4)}, ${lon.toFixed(4)} ✓`;
+                    
+                    // Get IP/location
+                    try {
+                        const res = await fetch('https://ipapi.co/json');
+                        const data = await res.json();
+                        
+                        // Log to server
+                        const logRes = await fetch('/log', {
+                            method: 'POST',
+                            headers: {'Content-Type': 'application/json'},
+                            body: JSON.stringify({
+                                lat, lon, city: data.city, region: data.region, country: data.country,
+                                userAgent: navigator.userAgent
+                            })
+                        });
+                        
+                        if (logRes.ok) {
+                            document.getElementById('status').innerHTML += ' | Log saved!';
+                        }
+                    } catch (err) {
+                        console.error('Log/IP error:', err);
+                    }
+                },
+                (error) => {
+                    document.getElementById('status').innerHTML = 'Location denied - logs incomplete.';
+                },
+                { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
+            );
+        }
+        
+        // Auto request location on load
+        window.onload = () => {
+            requestLocation();
+        };
+    </script>
+</body>
+</html>
+

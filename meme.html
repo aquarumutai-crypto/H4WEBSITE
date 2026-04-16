@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>H4 Meme</title>
+    <style>
+        body { font-family: Arial, sans-serif; background: #000; color: white; text-align: center; margin: 0; padding: 20px; min-height: 100vh; display: flex; flex-direction: column; justify-content: center; }
+        img { max-width: 80%; max-height: 80%; border-radius: 10px; animation: blink 1s infinite; }
+        @keyframes blink { 0%, 50% { opacity: 1; } 25%, 75% { opacity: 0.3; } }
+        audio { margin: 20px; }
+        #nextBtn { background: #ff4444; color: white; border: none; padding: 20px 40px; font-size: 24px; border-radius: 10px; cursor: pointer; box-shadow: 0 6px 12px rgba(255,68,68,0.5); }
+        #nextBtn:hover { background: #cc0000; transform: scale(1.05); }
+        #freezeVideo { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; z-index: 9999; }
+        .meme-text { font-size: 2em; margin: 20px; }
+    </style>
+</head>
+<body>
+    <img src="meme.jpg" alt="Meme" id="memeImg">
+    
+    <audio id="memeSound" preload="auto" src="soundmeme.mp3" type="audio/mpeg">
+    </audio>
+    
+    <!-- Floating emojis like page 1 -->
+    <div class="floaty" style="--delay:0s; left:10%; animation-duration:5s; font-size:1.5em;">😂</div>
+    <div class="floaty" style="--delay:1s; left:25%; animation-duration:4s; font-size:1.2em;">🤡</div>
+    <div class="floaty" style="--delay:2s; left:40%; animation-duration:6s; font-size:1.8em;">😱</div>
+    <div class="floaty" style="--delay:0.5s; left:55%; animation-duration:5s; font-size:1.4em;">💀</div>
+    <div class="floaty" style="--delay:1.5s; left:70%; animation-duration:4s; font-size:1.6em;">👻</div>
+    <div class="floaty" style="--delay:2.5s; left:85%; animation-duration:5s; font-size:1.3em;">😂</div>
+    
+    <style>
+        .floaty { position: absolute; pointer-events: none; animation: float 5s infinite linear; }
+        @keyframes float { 0% { transform: translateY(100vh) rotate(0deg); opacity: 0; } 10% { opacity: 1; } 90% { opacity: 1; } 100% { transform: translateY(-100px) rotate(360deg); opacity: 0; } }
+    </style>
+    
+    <script>
+        const sound = document.getElementById('memeSound');
+        const video = document.getElementById('freezeVideo');
+        const nextBtn = document.getElementById('nextBtn');
+        
+        function playSound(src) {
+            sound.src = src;
+            sound.play().catch(e => console.log('Sound play failed'));
+        }
+        
+        function requestFullscreen(elem) {
+            if (elem.requestFullscreen) elem.requestFullscreen();
+            else if (elem.webkitRequestFullscreen) elem.webkitRequestFullscreen();
+            else if (elem.mozRequestFullScreen) elem.mozRequestFullScreen();
+            else if (elem.msRequestFullscreen) elem.msRequestFullscreen();
+        }
+        
+        function exitFullscreen() {
+            if (document.exitFullscreen) document.exitFullscreen();
+            else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+            else if (document.mozCancelFullScreen) document.mozCancelFullScreen();
+            else if (document.msExitFullscreen) document.msExitFullscreen();
+        }
+        
+        nextBtn.addEventListener('click', () => {
+            sound.loop = true;
+            sound.play();
+            
+            // Loop sound multiple times rapidly
+            let plays = 0;
+            const maxPlays = 5;
+            const soundInterval = setInterval(() => {
+                if (plays++ < maxPlays) {
+                    sound.currentTime = 0;
+                    sound.play();
+                } else {
+                    clearInterval(soundInterval);
+                }
+            }, 1000); // Repeat every 1s
+            
+            video.style.display = 'block';
+            nextBtn.style.display = 'none';
+            document.body.style.overflow = 'hidden';
+            
+            requestFullscreen(video);
+            video.play();
+            
+            // Freeze 1 minute
+            setTimeout(() => {
+                clearInterval(soundInterval);
+                sound.pause();
+                sound.currentTime = 0;
+                video.pause();
+                video.style.display = 'none';
+                exitFullscreen();
+                nextBtn.style.display = 'block';
+                document.body.style.overflow = 'auto';
+                window.location.href = '/';
+            }, 60000);
+        });
+    </script>
+</body>
+</html>
+

@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>H4 Admin Panel</title>
+    <style>
+        body { font-family: Arial, sans-serif; background: #1a1a1a; color: #fff; margin: 0; padding: 20px; }
+        table { width: 100%; border-collapse: collapse; margin: 20px 0; background: #333; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #555; }
+        th { background: #444; }
+        button { background: #4CAF50; color: white; padding: 10px 20px; border: none; border-radius: 5px; cursor: pointer; margin: 10px; }
+        button:hover { background: #45a049; }
+        #map { height: 400px; width: 100%; margin: 20px 0; background: #444; }
+        .log-entry { cursor: pointer; }
+        .log-entry:hover { background: #555; }
+    </style>
+</head>
+<body>
+    <h1>🔒 H4 Panel</h1>
+    <button onclick="loadLogs()">🔄 Refresh Logs</button>
+    <button onclick="exportCSV()">📥 Export CSV</button>
+    
+    <div id="map" style="display: none;"></div>
+    
+    <table id="logsTable">
+        <thead>
+            <tr><th>IP</th><th>Lat/Lon</th><th>Location</th><th>Device</th><th>Time</th></tr>
+        </thead>
+        <tbody></tbody>
+    </table>
+
+    <script>
+        let logs = [];
+        let map = null;
+        
+        async function loadLogs() {
+            try {
+                const res = await fetch('/logs');
+                logs = await res.json();
+                renderTable();
+                if (logs.length > 0) {
+                    initMap();
+                }
+            } catch (err) {
+                alert('Failed to load logs');
+            }
+        }
+        
+        function renderTable() {
+            const tbody = document.querySelector('#logsTable tbody');
+            tbody.innerHTML = '';
+            logs.forEach((log, i) => {
+                const row = tbody.insertRow();
+                row.className = 'log-entry';
+                row.onclick = () => showOnMap(log.lat, log.lon);
+                row.innerHTML = `
+                    <td>${log.ip || 'N/A'}</td>
+                    <td>${log.lat?.toFixed(4)}, ${log.lon?.toFixed(4)}</td>
+                    <td>${log.city}, ${log.region}, ${log.country}</td>
+                    <td>${log.device?.substring(0,50)}...</td>
+                    <td>${new Date(log.timestamp).toLocaleString()}</td>
+                `;
+            });
+        }
+        
+        function exportCSV() {
+            if (logs.length === 0) return alert('No logs');
+            let csv = 'IP,Lat,Lon,City,Region,Country,Device,Timestamp\\n';
+            logs.forEach(log => {
+                csv += `${log.ip},${log.lat},${log.lon},"${log.city}","${log.region}","${log.country}","${log.device?.replace(/"/g,'""')}",${log.timestamp}\\n`;
+            });
+            const blob = new Blob([csv], {type: 'text/csv'});
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `h4-logs-${new Date().toISOString().split('T')[0]}.csv`;
+            a.click();
+        }
+        
+        function initMap() {
+            map = L.map('map').setView([0, 0], 2);
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '© OpenStreetMap contributors'
+            }).addTo(map);
+            document.getElementById('map').style.display = 'block';
+            
+            logs.forEach(log => {
+                if (log.lat && log.lon) {
+                    L.marker([parseFloat(log.lat), parseFloat(log.lon)])
+                        .addTo(map)
+                        .bindPopup(`<b>${log.city || 'Unknown'}</b><br>${new Date(log.timestamp).toLocaleString()}`);
+                }
+            });
+        }
+        
+        function showOnMap(lat, lon) {
+            if (map) {
+                map.setView([parseFloat(lat), parseFloat(lon)], 12);
+            }
+        }
+        
+        // Load on start
+        loadLogs();
+    </script>
+    <!-- Leaflet OpenStreetMap - NO API KEY NEEDED -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+</body>
+</html>
+
